@@ -1,0 +1,111 @@
+<wsdl:definitions
+	xmlns:xsd="http://www.w3.org/2001/XMLSchema"
+	xmlns:wsdl="http://schemas.xmlsoap.org/wsdl/"
+	xmlns:tns="http://soap.mule.training.jagadeesh.com/"
+	xmlns:soap="http://schemas.xmlsoap.org/wsdl/soap/"
+	xmlns:ns1="http://schemas.xmlsoap.org/soap/http"
+	name="HotelBookingService"
+	targetNamespace="http://soap.mule.training.jagadeesh.com/">
+	<wsdl:types>
+		<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+			xmlns:tns="http://soap.mule.training.jagadeesh.com/"
+			elementFormDefault="unqualified"
+			targetNamespace="http://soap.mule.training.jagadeesh.com/" version="1.0">
+			
+			<xs:element name="searchHotelsAllCities" type="tns:searchHotelsAllCities" />
+			
+			<xs:element name="searchHotelsInACity" type="tns:searchHotelsInACity" />
+			
+			<xs:element name="hotels" type="tns:hotels" />
+			
+			<xs:complexType name="searchHotelsAllCities">
+				<xs:sequence /> 
+			</xs:complexType>
+			
+			<xs:complexType name="hotels">
+				<xs:sequence>
+					<xs:element maxOccurs="unbounded" minOccurs="0" name="hotel" type="tns:hotel" />
+				</xs:sequence>
+			</xs:complexType>
+			
+			<xs:complexType name="hotel">
+				<xs:sequence>
+					<xs:element minOccurs="0" name="hotelId" type="xs:string" />
+					<xs:element minOccurs="0" name="pincode" type="xs:string" />
+					<xs:element minOccurs="0" name="hotelName" type="xs:string" />
+					<xs:element minOccurs="0" name="address" type="xs:string" />
+					<xs:element name="rooms" type="xs:int" />
+					<xs:element minOccurs="0" name="city" type="xs:string" />
+					<xs:element minOccurs="0" name="roomType" type="xs:string" />
+					<xs:element name="price" type="xs:double" />
+					<xs:element minOccurs="0" name="bedType" type="xs:string" />
+					<xs:element minOccurs="0" name="AC" type="xs:boolean" />
+				</xs:sequence>
+			</xs:complexType>
+			
+			<xs:complexType name="searchHotelsInACity">
+				<xs:sequence>
+					<xs:element minOccurs="1" name="cityToSearch" type="xs:string" />
+				</xs:sequence>
+			</xs:complexType>
+			
+		</xs:schema>
+	</wsdl:types>
+	
+	<wsdl:message name="searchHotelsAllCities">
+		<wsdl:part element="tns:searchHotelsAllCities" name="parameters">
+		</wsdl:part>
+	</wsdl:message>
+	<wsdl:message name="searchHotelsInACity">
+		<wsdl:part element="tns:searchHotelsInACity" name="parameters">
+		</wsdl:part>
+	</wsdl:message>
+	<wsdl:message name="hotels">
+		<wsdl:part element="tns:hotels" name="parameters">
+		</wsdl:part>
+	</wsdl:message>
+	
+	<wsdl:portType name="HotelBooking">
+		<wsdl:operation name="searchHotelsAllCities">
+			<wsdl:input message="tns:searchHotelsAllCities" name="searchHotelsAllCities">
+			</wsdl:input>
+			<wsdl:output message="tns:hotels" name="hotels">
+			</wsdl:output>
+		</wsdl:operation>
+		<wsdl:operation name="searchHotelsInACity">
+			<wsdl:input message="tns:searchHotelsInACity" name="searchHotelsInACity">
+			</wsdl:input>
+			<wsdl:output message="tns:hotels" name="hotels">
+			</wsdl:output>
+		</wsdl:operation>
+	</wsdl:portType>
+	
+	<wsdl:binding name="HotelBookingServiceSoapBinding" type="tns:HotelBooking">
+		<soap:binding style="document" transport="http://schemas.xmlsoap.org/soap/http" />
+		<wsdl:operation name="searchHotelsAllCities">
+			<soap:operation soapAction="" style="document" />
+			<wsdl:input name="searchHotelsAllCities">
+				<soap:body use="literal" />
+			</wsdl:input>
+			<wsdl:output name="hotels">
+				<soap:body use="literal" />
+			</wsdl:output>
+		</wsdl:operation>
+		<wsdl:operation name="searchHotelsInACity">
+			<soap:operation soapAction="" style="document" />
+			<wsdl:input name="searchHotelsInACity">
+				<soap:body use="literal" />
+			</wsdl:input>
+			<wsdl:output name="hotels">
+				<soap:body use="literal" />
+			</wsdl:output>
+		</wsdl:operation>
+	</wsdl:binding>
+	
+	<wsdl:service name="HotelBookingService">
+		<wsdl:port binding="tns:HotelBookingServiceSoapBinding" name="HotelBookingPort">
+			<soap:address location="https://keys-soap-api-9ixvtf.5sc6y6-2.usa-e2.cloudhub.io/soap/keys"/>
+		</wsdl:port>
+	</wsdl:service>
+	
+</wsdl:definitions>

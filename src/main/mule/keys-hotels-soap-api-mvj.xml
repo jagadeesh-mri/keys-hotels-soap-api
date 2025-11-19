@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<mule xmlns:db="http://www.mulesoft.org/schema/mule/db" xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:apikit-soap="http://www.mulesoft.org/schema/mule/apikit-soap" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" xmlns:http="http://www.mulesoft.org/schema/mule/http" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd http://www.mulesoft.org/schema/mule/apikit-soap http://www.mulesoft.org/schema/mule/apikit-soap/current/mule-apikit-soap.xsd http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd
+http://www.mulesoft.org/schema/mule/db http://www.mulesoft.org/schema/mule/db/current/mule-db.xsd">
+    <http:listener-config name="api-httpListenerConfig">
+        <http:listener-connection host="0.0.0.0" port="8081"/>
+    </http:listener-config>
+    <apikit-soap:config name="soapkit-config" port="HotelBookingPort" service="HotelBookingService" wsdlLocation="keyshotels.wsdl" address="https://keys-soap-api-9ixvtf.5sc6y6-2.usa-e2.cloudhub.io"/>
+    <db:config name="Database_Config" doc:name="Database Config" doc:id="1fccd5cd-7e2e-4a55-85ad-be7870663ce3" >
+		<db:my-sql-connection host="${db.host}" port="${db.port}" user="${db.username}" password="${db.password}" database="${db.database}" />
+	</db:config>
+
+	
+	<configuration-properties doc:name="Configuration properties" doc:id="0542df2c-d9d6-4cf5-9eae-856a192245c4" file="app-prod.properties" />
+	<flow name="api-main">
+        <http:listener config-ref="api-httpListenerConfig" path="/soap/keys">
+            <http:response statusCode="#[attributes.protocolHeaders.httpStatus default 200]">
+                <http:headers><![CDATA[#[attributes.protocolHeaders default {}]]]></http:headers>
+            </http:response>
+            <http:error-response statusCode="#[attributes.protocolHeaders.httpStatus default 500]">
+                <http:body><![CDATA[#[payload]]]></http:body>
+                <http:headers><![CDATA[#[attributes.protocolHeaders default {}]]]></http:headers>
+            </http:error-response>
+        </http:listener>
+        <apikit-soap:router config-ref="soapkit-config">
+            <apikit-soap:attributes><![CDATA[#[%dw 2.0
+              output application/java
+              ---
+              {
+                  headers: attributes.headers,
+                  method: attributes.method,
+                  queryString: attributes.queryString
+            }]]]></apikit-soap:attributes>
+        </apikit-soap:router>
+    </flow>
+    <flow name="searchHotelsAllCities:\soapkit-config">
+        <db:select doc:name="Select" doc:id="fbdf2ded-07e8-4e2e-abec-b0d129c9aa7d" config-ref="Database_Config">
+			<db:sql ><![CDATA[select * from keyshotels]]></db:sql>
+		</db:select>
+		<ee:transform>
+            <ee:message>
+                <ee:set-payload><![CDATA[%dw 2.0
+output application/java
+ns soap http://schemas.xmlsoap.org/soap/envelope
+ns ns0 http://soap.mule.training.jagadeesh.com/
+---
+{
+	body: {
+		ns0#hotels: {
+			hotel: payload map ( payload01 , indexOfPayload01 ) -> {
+				hotelId: payload01.ID as String,
+				pincode: payload01.pincode as String,
+				hotelName: payload01.name,
+				address: payload01.address,
+				rooms: payload01.roomsAvailable,
+				city: payload01.city,
+				roomType: payload01.roomType,
+				price: payload01.basePricePerDay,
+				bedType: payload01.bedType,
+				AC: payload01.AirConditioner as Boolean
+			}
+		}
+	} write "application/xml"
+}]]></ee:set-payload>
+            </ee:message>
+        </ee:transform>
+    </flow>
+    <flow name="searchHotelsInACity:\soapkit-config">
+        <ee:transform doc:name="Transform Message" doc:id="996414bf-2dda-4550-88ef-6e239936ea15" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/java
+---
+{
+}]]></ee:set-payload>
+			</ee:message>
+			<ee:variables >
+				<ee:set-variable variableName="city" ><![CDATA[%dw 2.0
+output application/java
+ns ns0 http://soap.mule.training.jagadeesh.com/
+---
+payload.body.ns0#searchHotelsInACity.cityToSearch
+
+]]></ee:set-variable>
+			</ee:variables>
+		</ee:transform>
+		<db:select doc:name="Select" doc:id="9c39c451-a486-40a0-937f-34ad21c243ef" config-ref="Database_Config">
+			<db:sql ><![CDATA[select * from keyshotels where city = :CITY]]></db:sql>
+			<db:input-parameters ><![CDATA[#[{
+	CITY: vars.city
+}]]]></db:input-parameters>
+		</db:select>
+		<ee:transform>
+            <ee:message>
+                <ee:set-payload><![CDATA[%dw 2.0
+output application/java
+ns soap http://schemas.xmlsoap.org/soap/envelope
+ns ns0 http://soap.mule.training.jagadeesh.com/
+---
+{
+	body: {
+		ns0#hotels: {
+			hotel: payload map ( payload01 , indexOfPayload01 ) -> {
+				hotelId: payload01.ID as String,
+				pincode: payload01.pincode as String,
+				hotelName: payload01.name,
+				address: payload01.address,
+				rooms: payload01.roomsAvailable,
+				city: payload01.city,
+				roomType: payload01.roomType,
+				price: payload01.basePricePerDay,
+				bedType: payload01.bedType,
+				AC: payload01.AirConditioner as Boolean
+			}
+		}
+	} write "application/xml"
+}]]></ee:set-payload>
+            </ee:message>
+        </ee:transform>
+    </flow>
+</mule>
